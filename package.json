@@ -1,23 +1,28 @@
 {
   "name": "election-process-assistant",
-  "version": "1.0.0",
-  "description": "Accessible, nonpartisan assistant for understanding election process timelines and steps, with Google Gemini and Civic Information integration points.",
+  "version": "1.1.0",
+  "description": "Accessible, nonpartisan assistant for understanding election process timelines and steps, with PWA caching and optional Google Gemini, Civic, Sheets, Drive, Analytics, Maps, and Calendar integrations.",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "NODE_ENV=development node src/server.js",
     "test": "node tests/quick.js",
+    "test:node": "node --test --test-force-exit tests/*.test.js",
+    "test:full": "node tests/run-all.js",
+    "test:load": "node tests/load.js",
     "smoke": "node scripts/smoke.js",
-    "lint": "node --check src/server.js && node --check src/core/assistant.js && node --check public/app.js",
-    "test:full": "node tests/run-all.js"
+    "lint": "node --check src/server.js && node --check src/core/assistant.js && node --check src/utils/validation.js && node --check src/utils/security.js && node --check src/utils/cache.js && node --check src/utils/observability.js && node --check src/services/googleSheets.js && node --check src/services/googleDrive.js && node --check public/app.js && node --check public/i18n.js && node --check public/service-worker.js"
   },
   "keywords": [
     "elections",
     "civic-tech",
     "accessibility",
+    "pwa",
     "google-gemini",
-    "google-civic-information-api"
+    "google-civic-information-api",
+    "google-sheets",
+    "google-drive"
   ],
   "author": "Challenge submission",
   "license": "MIT",

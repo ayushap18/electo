@@ -1,0 +1,165 @@
+openapi: 3.0.3
+info:
+  title: BallotGuide API
+  version: 1.1.0
+  description: Nonpartisan election process education API with optional Google Gemini, Civic, Calendar, Sheets, Drive, Analytics, and Maps integrations.
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: Health
+  - name: Assistant
+  - name: Knowledge
+  - name: Google Services
+  - name: Operations
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Health and configured service flags
+      responses:
+        '200':
+          description: Service health
+  /api/client-config:
+    get:
+      tags: [Operations]
+      summary: Safe public runtime config without secrets
+      responses:
+        '200':
+          description: Config flags, privacy settings, and optional GA4 id
+  /api/cache-stats:
+    get:
+      tags: [Operations]
+      summary: Cache and API timing metrics
+      responses:
+        '200':
+          description: Aggregate metrics without user content
+  /api/metrics:
+    get:
+      tags: [Operations]
+      summary: Alias for cache and API timing metrics
+      responses:
+        '200':
+          description: Aggregate metrics without user content
+  /api/knowledge:
+    get:
+      tags: [Knowledge]
+      summary: Public election timeline knowledge snapshot
+      responses:
+        '200':
+          description: Jurisdictions, personas, stages, glossary, and sources
+  /api/assistant:
+    post:
+      tags: [Assistant]
+      summary: Ask an election-process question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  maxLength: 1200
+                  example: Explain the full election process timeline in simple steps.
+                persona:
+                  type: string
+                  enum: [first-time-voter, candidate-agent, teacher, accessibility, election-worker]
+                jurisdiction:
+                  type: string
+                  enum: [india, us, brazil, indonesia, mexico, global]
+                electionDate:
+                  type: string
+                  format: date
+      responses:
+        '200':
+          description: Plain-language answer grounded in official source cards
+        '400':
+          description: Invalid input
+        '429':
+          description: Rate limited
+  /api/civic/elections:
+    get:
+      tags: [Google Services]
+      summary: List supported Google Civic elections when configured
+      responses:
+        '200':
+          description: Google Civic elections or demo guidance
+  /api/civic/voter-info:
+    post:
+      tags: [Google Services]
+      summary: Look up supported US voter information using Google Civic when configured
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address]
+              properties:
+                address:
+                  type: string
+                  maxLength: 300
+                electionId:
+                  type: string
+      responses:
+        '200':
+          description: Voter information or demo next steps, with Maps search links when locations are present
+        '400':
+          description: Invalid input
+        '502':
+          description: Google Civic upstream error
+  /api/calendar-links:
+    get:
+      tags: [Google Services]
+      summary: Generate Google Calendar reminder links
+      parameters:
+        - name: electionDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Calendar links
+  /api/research-sheet:
+    get:
+      tags: [Google Services]
+      summary: Optional Google Sheets research rows
+      responses:
+        '200':
+          description: Sheet rows or demo setup guidance
+        '502':
+          description: Google Sheets upstream error
+  /api/google/sheets:
+    get:
+      tags: [Google Services]
+      summary: Alias for optional Google Sheets research rows
+      responses:
+        '200':
+          description: Sheet rows or demo setup guidance
+        '502':
+          description: Google Sheets upstream error
+  /api/google/drive-research:
+    get:
+      tags: [Google Services]
+      summary: Optional Google Drive research folder listing
+      responses:
+        '200':
+          description: Drive files or demo setup guidance
+        '502':
+          description: Google Drive upstream error
+  /api/openapi:
+    get:
+      tags: [Operations]
+      summary: OpenAPI 3.0 JSON specification
+      responses:
+        '200':
+          description: OpenAPI document
+components:
+  securitySchemes:
+    ServerSideGoogleKeys:
+      type: apiKey
+      in: header
+      name: Not sent by clients; Google keys remain server-side in environment variables.

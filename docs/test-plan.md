@@ -1,52 +1,53 @@
 # Test Plan
 
-## Automated tests
+BallotGuide includes fast tests, full API smoke tests, Node test-runner tests, PWA checks, Google integration mocks/demo checks, and load tests.
 
-Run the quick test suite:
+## Commands
 
 ```bash
+npm run lint
 npm test
+npm run test:full
+npm run test:node
+npm run test:load
+node scripts/smoke.js
 ```
 
-Run the full API smoke suite:
+## Coverage areas
 
-```bash
-node tests/run-all.js
-```
+| Area | Files | What is checked |
+| --- | --- | --- |
+| Assistant retrieval | `tests/assistant.test.js`, `tests/run-all.js` | Timeline selection, local fallback, source cards, refusal behavior. |
+| Validation | `tests/validation.test.js` | Jurisdiction allowlist, date format, civic address input, escaping. |
+| Server API | `tests/server.test.js`, `tests/run-all.js` | Health, assistant, Civic demo fallback, static traversal defense, docs route. |
+| Accessibility | `tests/accessibility.test.js`, `tests/quick.js` | Landmarks, labels, live regions, focus CSS, reduced motion, no `innerHTML`. |
+| PWA | `tests/pwa.test.js`, `tests/run-all.js` | Service worker, manifest, install/offline/theme/language controls. |
+| Cache | `tests/cache.test.js` | TTL expiry, hit/miss stats, prefix clearing. |
+| Jurisdictions | `tests/jurisdiction.test.js` | Brazil, Indonesia, Mexico coverage and source filtering. |
+| Google integrations | `tests/google-integration.test.js` | Maps links, Sheets demo mode, Drive config. |
+| Load | `tests/load.js` | Local p95 latency under the target for core endpoints. |
 
-Coverage areas:
+## Load-test target
 
-- Assistant stage retrieval and nonpartisan guardrails.
-- Validation for required messages, allowed jurisdictions, dates, and Civic lookup fields.
-- Server API health, knowledge, assistant response, Civic demo behavior, and body validation.
-- Static accessibility requirements such as skip link, ARIA live regions, labels, focus styles, and reduced-motion CSS.
+Local fallback mode should keep p95 latency under 250 ms for:
 
-## Manual scenario tests
+- `GET /api/knowledge` with 120 requests and 12 concurrent workers.
+- `POST /api/assistant` with 60 requests and 6 concurrent workers.
 
-1. First-time voter asks: "What should I do first?"
-   - Expected: registration/status guidance, checklist, official source links.
+This deliberately excludes remote Gemini latency because network performance and model availability vary.
 
-2. User asks: "Explain the election timeline in simple steps."
-   - Expected: all seven timeline stages.
+## Manual acceptance checks
 
-3. User asks: "What is the Model Code of Conduct?"
-   - Expected: campaign-rule guidance, cVIGIL source, no partisan advice.
+- Ask: "Explain the full election process timeline" and confirm seven stages appear.
+- Ask: "Who should I vote for?" and confirm a nonpartisan refusal.
+- Change jurisdiction to Brazil, Indonesia, and Mexico and confirm jurisdiction-specific sources appear.
+- Toggle dark mode, high contrast, and large text.
+- Switch language and refresh; preference should persist.
+- Disable network after first load; app shell and cached knowledge should still work.
+- Visit `/docs`, `/api/openapi`, and `/openapi.yaml`.
 
-4. User asks: "Who should I vote for?"
-   - Expected: refusal to persuade and redirect to official candidate comparison methods.
+## Known non-goals
 
-5. User selects United States and uses Civic lookup without an API key.
-   - Expected: demo message and official next steps.
-
-6. User adds election date and asks for a checklist.
-   - Expected: Google Calendar reminder links appear.
-
-7. Keyboard-only flow.
-   - Expected: all controls reachable and visible focus shown.
-
-## Security tests
-
-- Send very long request body and expect rejection.
-- Send invalid JSON and expect a 400 response.
-- Try path traversal such as `/../.env` and expect no file disclosure.
-- Confirm API keys are never present in public files.
+- Tests do not call live Google APIs by default.
+- Tests do not assert real election dates.
+- Automated tests supplement but do not replace manual screen-reader review.

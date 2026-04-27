@@ -1,5 +1,13 @@
+// @ts-check
+import { addMapsLinks } from './maps.js';
+
 const CIVIC_BASE = 'https://www.googleapis.com/civicinfo/v2';
 
+/**
+ * Fetches JSON with timeout and returns an object instead of throwing.
+ * @param {string} url
+ * @param {number} [timeoutMs]
+ */
 async function getJson(url, timeoutMs = 7000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -16,6 +24,9 @@ async function getJson(url, timeoutMs = 7000) {
   }
 }
 
+/**
+ * Lists supported Google Civic elections when an API key is configured.
+ */
 export async function listCivicElections() {
   const apiKey = process.env.GOOGLE_CIVIC_API_KEY;
   if (!apiKey) {
@@ -36,12 +47,17 @@ export async function listCivicElections() {
   };
 }
 
+/**
+ * Fetches voter info and appends Google Maps links to any returned polling locations.
+ * @param {{address: string, electionId?: string}} params
+ */
 export async function fetchVoterInfo({ address, electionId }) {
   const apiKey = process.env.GOOGLE_CIVIC_API_KEY;
   if (!apiKey) {
     return {
       demo: true,
       normalizedInput: { address, electionId },
+      mapsNote: 'When live Google Civic data includes polling locations, BallotGuide adds no-key Google Maps search links for wayfinding.',
       message: 'Live Google Civic lookup is disabled because GOOGLE_CIVIC_API_KEY is not set.',
       nextSteps: [
         'Use Vote.gov for registration and deadline information.',
@@ -64,5 +80,5 @@ export async function fetchVoterInfo({ address, electionId }) {
       ]
     };
   }
-  return { demo: false, ...result.data };
+  return addMapsLinks({ demo: false, ...result.data });
 }

@@ -1,34 +1,59 @@
 # Accessibility Notes
 
-BallotGuide is designed to be usable by keyboard, screen reader, low-vision, and reduced-motion users.
+BallotGuide is built to be usable by first-time voters, low-bandwidth users, keyboard-only users, screen-reader users, and mobile users.
 
 ## Implemented features
 
-- Semantic landmarks: `header`, `nav`, `main`, `section`, `footer`.
-- A skip link to jump directly to main content.
-- Meaningful heading hierarchy.
-- Labels for all form controls.
-- `aria-live` regions for status, answer updates, checklist/calendar updates, and Civic lookup results.
-- Visible `:focus-visible` outline.
-- High contrast toggle.
-- Large text toggle.
-- Reduced motion support through `prefers-reduced-motion`.
-- Keyboard-friendly timeline using native `details` and `summary`.
-- Print styles for classroom and offline use.
-- Minimum 44px tap target sizing for primary controls.
-- Dynamic content inserted with DOM APIs and text nodes, which helps screen readers and reduces XSS risk.
+- Semantic page structure with `header`, `nav`, `main`, `section`, and clear headings.
+- Skip link to move directly to main content.
+- Labels for inputs and selects.
+- ARIA live regions for assistant status and offline/online state.
+- Keyboard-friendly timeline, cards, buttons, and form controls.
+- Visible `:focus-visible` outlines.
+- High contrast mode.
+- Large text mode.
+- Dark mode toggle and system color-scheme support.
+- Reduced-motion media query.
+- Print-friendly CSS for election checklists.
+- Language selector with persistent preference and `document.documentElement.lang` update.
+- No unsafe `innerHTML` rendering in the client app.
 
-## Manual checks to perform
+## Internationalization accessibility
 
-1. Navigate the whole page with Tab and Shift+Tab.
-2. Activate timeline cards with Enter/Space on `summary`.
-3. Submit a question and confirm the status region announces progress.
-4. Enable high contrast and large text.
-5. Test at 200 percent browser zoom.
-6. Print or save to PDF and confirm the key guide content remains readable.
-7. Run a screen reader smoke test with NVDA, VoiceOver, or ChromeVox.
+The UI includes translations for English, Spanish, Portuguese, French, Indonesian, and Hindi. Language selection is persisted in `localStorage`. The selected language is applied to the `lang` attribute so assistive technologies can switch pronunciation rules.
 
-## Known limitations
+## PWA and low-connectivity support
 
-- The app is English-only in this submission. A production system should add localization and plain-language translations.
-- Exact accessibility services at polling places vary by jurisdiction; the app tells users to verify with official election authorities.
+- Service worker caches the app shell and offline page.
+- `/api/knowledge` is cached with stale-while-revalidate behavior.
+- Offline indicator informs users when network access changes.
+- The app remains useful offline for already-cached process education.
+
+## Audit checklist
+
+Run the static tests:
+
+```bash
+npm test
+npm run test:full
+npm run test:node
+```
+
+Manual checks before submission:
+
+- Navigate the app with Tab, Shift+Tab, Enter, and Space.
+- Confirm focus is always visible.
+- Check the language selector changes interface text and the HTML `lang` attribute.
+- Toggle dark mode, high contrast, and large text.
+- Zoom to 200% and verify there is no horizontal scrolling for primary content.
+- Use a screen reader to confirm labels and live status messages.
+- Print the page and confirm the checklist remains readable.
+
+## WCAG mapping
+
+| Area | Implementation |
+| --- | --- |
+| Perceivable | High contrast, large text, dark mode, semantic headings, labels. |
+| Operable | Keyboard controls, skip link, visible focus, reduced motion. |
+| Understandable | Plain-language step cards, glossary, warning messages, language selector. |
+| Robust | Semantic HTML, ARIA live regions, no unsafe HTML injection. |

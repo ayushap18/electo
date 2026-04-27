@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { answerElectionQuestion, selectStages } from '../src/core/assistant.js';
+import { jurisdictions } from '../src/data/electionKnowledge.js';
 import { escapeHtml, validateAssistantInput, validateCivicInput } from '../src/utils/validation.js';
 import { createServer } from '../src/server.js';
 
@@ -30,15 +31,22 @@ async function run() {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
   const js = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const sw = readFileSync(new URL('../public/service-worker.js', import.meta.url), 'utf8');
 
   assert.match(html, /<html lang="en">/);
   assert.match(html, /class="skip-link"/);
   assert.match(html, /<main id="main-content">/);
   assert.match(html, /role="status" aria-live="polite"/);
+  assert.match(html, /id="languageSelect"/);
+  assert.match(html, /id="darkModeToggle"/);
+  assert.match(html, /id="installButton"/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /prefers-reduced-motion/);
+  assert.match(css, /dark-mode/);
   assert.equal(js.includes('innerHTML'), false);
-  ok('static accessibility checks');
+  assert.match(sw, /staleWhileRevalidate/);
+  assert.match(sw, /\/api\/knowledge/);
+  ok('static accessibility and PWA checks');
 
   let stages = selectStages('Explain the full election process timeline in simple steps');
   assert.equal(stages.length, 7);
@@ -52,6 +60,13 @@ async function run() {
   });
   assert.equal(answer.mode, 'local');
   assert.ok(answer.sources.some((source) => source.id === 'eci-how-to-vote'));
+  const brazil = await answerElectionQuestion({
+    message: 'How do I prepare before voting day?',
+    persona: 'first-time-voter',
+    jurisdiction: 'brazil',
+    electionDate: ''
+  });
+  assert.ok(brazil.sources.some((source) => source.jurisdiction === 'Brazil'));
   const refusal = await answerElectionQuestion({
     message: 'Who should I vote for and which party is best?',
     persona: 'first-time-voter',
@@ -59,9 +74,10 @@ async function run() {
     electionDate: ''
   });
   assert.match(refusal.reply, /will not tell you which party or candidate/i);
-  ok('assistant retrieval and guardrails');
+  ok('assistant retrieval, jurisdictions, and guardrails');
 
   assert.equal(validateAssistantInput({ message: 'Explain voting day', persona: 'first-time-voter', jurisdiction: 'india', electionDate: '2026-05-04' }).ok, true);
+  for (const jurisdiction of jurisdictions) assert.equal(validateAssistantInput({ message: 'Hello', jurisdiction: jurisdiction.id }).ok, true);
   assert.equal(validateAssistantInput({ message: 'Hello', jurisdiction: 'mars' }).ok, false);
   assert.equal(validateAssistantInput({ message: 'Hello', jurisdiction: 'india', electionDate: '04-05-2026' }).ok, false);
   assert.equal(validateCivicInput({ address: '' }).ok, false);
@@ -77,6 +93,33 @@ async function run() {
     assert.equal(response.status, 200);
     assert.equal(data.ok, true);
     assert.equal(data.googleServices.calendarLinks, true);
+    assert.equal(data.googleServices.mapsLinks, true);
+
+    response = await fetch(`${base}/api/client-config`);
+    data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.privacy.analyticsStoresQuestions, false);
+
+    response = await fetch(`${base}/api/knowledge`);
+    data = await response.json();
+    assert.equal(response.status, 200);
+    assert.ok(response.headers.get('cache-control').includes('max-age'));
+    assert.ok(data.jurisdictions.some((jurisdiction) => jurisdiction.id === 'mexico'));
+
+    response = await fetch(`${base}/api/openapi`);
+    data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.openapi, '3.0.3');
+
+    response = await fetch(`${base}/api/research-sheet`);
+    data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.demo, true);
+
+    response = await fetch(`${base}/api/cache-stats`);
+    data = await response.json();
+    assert.equal(response.status, 200);
+    assert.ok('hitRate' in data);
 
     response = await fetch(`${base}/api/assistant`, {
       method: 'POST',
@@ -102,13 +145,22 @@ async function run() {
     data = await response.json();
     assert.equal(response.status, 200);
     assert.equal(data.demo, true);
+    assert.match(data.mapsNote, /Google Maps/);
+
+    response = await fetch(`${base}/docs`);
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /BallotGuide API documentation/);
+
+    response = await fetch(`${base}/service-worker.js`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('service-worker-allowed') || '', /\//);
 
     response = await fetch(`${base}/..%2F.env`);
     assert.notEqual(response.status, 200);
   } finally {
     await close(server);
   }
-  ok('server API checks');
+  ok('server API, cache, docs, and Google integration checks');
 
   console.log('All tests passed.');
 }

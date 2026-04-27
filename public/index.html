@@ -3,14 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Accessible, nonpartisan assistant that explains election timelines, processes, and voting steps.">
+  <meta name="description" content="Accessible, nonpartisan assistant that explains election timelines, processes, and voting steps across multiple democracies.">
   <meta name="theme-color" content="#23395d">
   <title>BallotGuide - Election Process Assistant</title>
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="offlineIndicator" class="offline-indicator" role="status" aria-live="polite" hidden>Online</div>
+
   <header class="site-header">
     <div class="brand" aria-label="BallotGuide home">
       <span class="brand-mark" aria-hidden="true">BG</span>
@@ -24,10 +27,15 @@
       <a href="#assistant">Assistant</a>
       <a href="#checklist">Checklist</a>
       <a href="#sources">Sources</a>
+      <a href="/docs">API docs</a>
     </nav>
     <div class="toolbar" aria-label="Display controls">
-      <button type="button" id="contrastToggle" class="ghost-button">High contrast</button>
-      <button type="button" id="fontToggle" class="ghost-button">Large text</button>
+      <label class="compact-label" for="languageSelect">Language</label>
+      <select id="languageSelect" class="toolbar-select" aria-label="Language"></select>
+      <button type="button" id="darkModeToggle" class="ghost-button" aria-pressed="false">Dark mode</button>
+      <button type="button" id="contrastToggle" class="ghost-button" aria-pressed="false">High contrast</button>
+      <button type="button" id="fontToggle" class="ghost-button" aria-pressed="false">Large text</button>
+      <button type="button" id="installButton" class="ghost-button install-button" hidden>Install app</button>
     </div>
   </header>
 
@@ -36,7 +44,7 @@
       <div>
         <p class="eyebrow">Challenge 2 project</p>
         <h2 id="hero-title">Understand elections step by step.</h2>
-        <p class="hero-copy">Choose a role, ask a question, and get a plain-language timeline with official-source notes, mistakes to avoid, glossary terms, and reminders.</p>
+        <p class="hero-copy">Choose a role and jurisdiction, ask a question, and get a plain-language timeline with official-source notes, mistakes to avoid, glossary terms, and reminders.</p>
         <div class="hero-actions">
           <a class="primary-link" href="#assistant">Ask the assistant</a>
           <button type="button" id="printButton" class="secondary-button">Print guide</button>
@@ -47,8 +55,9 @@
         <ul>
           <li>Nonpartisan and process-focused</li>
           <li>Official sources displayed with each answer</li>
-          <li>Works without API keys in demo mode</li>
-          <li>Keyboard, screen-reader, and low-vision friendly</li>
+          <li>Works offline after first load through a service worker</li>
+          <li>Google services remain optional and server-side</li>
+          <li>Keyboard, screen-reader, low-vision, and print friendly</li>
         </ul>
       </aside>
     </section>
@@ -71,6 +80,9 @@
           <select id="jurisdictionSelect">
             <option value="india">India</option>
             <option value="us">United States</option>
+            <option value="brazil">Brazil</option>
+            <option value="indonesia">Indonesia</option>
+            <option value="mexico">Mexico</option>
             <option value="global">General / compare</option>
           </select>
         </label>
@@ -128,9 +140,9 @@
     </section>
 
     <section id="civicLookup" class="section-card" aria-labelledby="civic-title">
-      <p class="eyebrow">Google Civic Information API</p>
+      <p class="eyebrow">Google Civic + Maps</p>
       <h2 id="civic-title">Optional US voter information lookup</h2>
-      <p>This endpoint is available when a server-side Google Civic API key is configured. Without a key, it returns safe official next steps.</p>
+      <p>This endpoint is available when a server-side Google Civic API key is configured. If live polling locations are returned, BallotGuide adds Google Maps search links for wayfinding. Without a key, it returns safe official next steps.</p>
       <form id="civicForm" class="grid two">
         <label>
           US residential address
@@ -143,6 +155,13 @@
         <button type="submit" class="secondary-button">Check Civic info</button>
       </form>
       <pre id="civicResult" class="result-box" tabindex="0" aria-live="polite"></pre>
+    </section>
+
+    <section id="googleServices" class="section-card" aria-labelledby="google-services-title">
+      <p class="eyebrow">Production integrations</p>
+      <h2 id="google-services-title">Google services status</h2>
+      <p class="help-text">The app runs in demo mode without keys. Configure server environment variables to enable live Gemini, Civic, Sheets, Drive, Analytics, and Maps enhancements.</p>
+      <div id="googleServiceCards" class="service-grid" aria-live="polite"></div>
     </section>
 
     <section id="glossary" class="section-card" aria-labelledby="glossary-title">
