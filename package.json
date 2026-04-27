@@ -1,0 +1,27 @@
+{
+  "name": "election-process-assistant",
+  "version": "1.0.0",
+  "description": "Accessible, nonpartisan assistant for understanding election process timelines and steps, with Google Gemini and Civic Information integration points.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "NODE_ENV=development node src/server.js",
+    "test": "node tests/quick.js",
+    "smoke": "node scripts/smoke.js",
+    "lint": "node --check src/server.js && node --check src/core/assistant.js && node --check public/app.js",
+    "test:full": "node tests/run-all.js"
+  },
+  "keywords": [
+    "elections",
+    "civic-tech",
+    "accessibility",
+    "google-gemini",
+    "google-civic-information-api"
+  ],
+  "author": "Challenge submission",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

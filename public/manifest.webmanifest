@@ -1,0 +1,9 @@
+{
+  "name": "BallotGuide Election Process Assistant",
+  "short_name": "BallotGuide",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#23395d",
+  "description": "Accessible assistant for understanding election process timelines and steps."
+}
