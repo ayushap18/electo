@@ -1,0 +1,7 @@
+{
+  "name": "ballotguide-cloud-functions",
+  "version": "1.2.0",
+  "type": "module",
+  "main": "index.js",
+  "engines": { "node": "20" }
+}
